@@ -37,6 +37,8 @@ fun RecipeCard(
     onDetailClick: () -> Unit,
     modifier: Modifier = Modifier,
     userName: String = "",
+    isFavorite: Boolean = false,
+    onFavoriteToggle: () -> Unit = {},
     onCommentClick: () -> Unit = {}
 ) {
     Box(
@@ -59,12 +61,16 @@ fun RecipeCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Heart Icon
-                Icon(
-                    painter = painterResource(id = R.drawable.heart_24),
-                    contentDescription = "Favorite",
-                    tint = Color(0xFF1A1C19),
-                    modifier = Modifier.size(32.dp)
-                )
+                Box(
+                    modifier = Modifier.clickable { onFavoriteToggle() }
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.heart_24),
+                        contentDescription = "Favorite",
+                        modifier = Modifier.size(32.dp),
+                        tint = if (isFavorite) Color.Red else Color(0xFF1A1C19)
+                    )
+                }
 
                 // Comment Icon with Badge
                 Box(
@@ -73,8 +79,8 @@ fun RecipeCard(
                     Icon(
                         painter = painterResource(id = R.drawable.comment_alt_24),
                         contentDescription = "Comment",
-                        tint = Color(0xFF1A1C19),
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(32.dp),
+                        tint = Color(0xFF1A1C19)
                     )
                     // Red Notification Badge Dot
                     Box(

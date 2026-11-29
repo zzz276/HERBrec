@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.herbalrecipe.herbrec.clients.SupabaseInit
+import com.herbalrecipe.herbrec.clients.insertRemoteComment
 import com.herbalrecipe.herbrec.models.AppDatabase
 import com.herbalrecipe.herbrec.models.Comment
 import com.herbalrecipe.herbrec.ui.components.AppBar
@@ -46,6 +49,14 @@ import com.herbalrecipe.herbrec.ui.theme.DarkMaroon
 import com.herbalrecipe.herbrec.ui.theme.HERBrecTheme
 import com.herbalrecipe.herbrec.ui.theme.RedAccent
 import com.herbalrecipe.herbrec.ui.theme.RedBackground
+import io.github.jan.supabase.auth.auth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
 
 class CommentActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,6 +79,7 @@ fun CommentScreen(
     recipeId: String = ""
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var comments by remember { mutableStateOf<List<Comment>>(emptyList()) }
     val userNamesMap = remember { mutableStateMapOf<String, String>() }
 
@@ -130,7 +142,50 @@ fun CommentScreen(
                 }
             }
 
-            CommentBar()
+            CommentBar(
+                onCommentSubmit = { text ->
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            val activeUserId = try {
+                                SupabaseInit.supabase.auth.currentUserOrNull()?.id ?: "Pengguna"
+                            } catch (_: Exception) {
+                                "Pengguna"
+                            }
+                            val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(Date())
+                            val newComment = Comment(
+                                commentId = UUID.randomUUID().toString(),
+                                createdAt = timestamp,
+                                recipeId = recipeId,
+                                userId = activeUserId,
+                                commentDesc = text
+                            )
+
+                            // Save into Room DB
+                            val db = AppDatabase.getInstance(context.applicationContext)
+                            db.commentDao().insertComment(newComment)
+
+                            // Try sending to Supabase remote
+                            try {
+                                insertRemoteComment(newComment)
+                            } catch (remoteErr: Exception) {
+                                remoteErr.printStackTrace()
+                            }
+
+                            val updatedComments = if (recipeId.isNotEmpty()) {
+                                db.commentDao().getCommentsForRecipe(recipeId)
+                            } else {
+                                db.commentDao().getAllComments()
+                            }
+
+                            withContext(Dispatchers.Main) {
+                                comments = updatedComments
+                            }
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        }
+                    }
+                }
+            )
         }
     }
 }

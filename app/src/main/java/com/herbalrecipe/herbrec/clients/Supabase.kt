@@ -6,13 +6,11 @@ import com.herbalrecipe.herbrec.models.Favorite
 import com.herbalrecipe.herbrec.models.Recipe
 import com.herbalrecipe.herbrec.models.User
 import io.github.jan.supabase.auth.Auth
-import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.query.Columns
 
 object SupabaseInit {
     val supabase = createSupabaseClient(
@@ -66,6 +64,79 @@ suspend fun syncToRoom(db: AppDatabase) {
     if (recipes.isNotEmpty()) { db.recipeDao().insertRecipes(recipes) }
     if (comments.isNotEmpty()) { db.commentDao().insertComments(comments) }
     if (favorites.isNotEmpty()) { db.favoriteDao().insertFavorites(favorites) }
+}
+
+suspend fun insertRemoteRecipe(recipe: Recipe) {
+    SupabaseInit.supabase.from("recipes").insert(recipe)
+}
+
+suspend fun insertRemoteComment(comment: Comment) {
+    SupabaseInit.supabase.from("comments").insert(comment)
+}
+
+suspend fun insertRemoteFavorite(favorite: Favorite) {
+    SupabaseInit.supabase.from("favorites").insert(favorite)
+}
+
+suspend fun deleteRemoteFavorite(favoriteId: String) {
+    SupabaseInit.supabase.from("favorites").delete {
+        filter {
+            eq("favorite_id", favoriteId)
+        }
+    }
+}
+
+suspend fun updateUserProfile(user: User) {
+    SupabaseInit.supabase.from("users").upsert(user)
+}
+
+suspend fun generateNextUserId(db: AppDatabase? = null): String {
+    val remoteUsers = try {
+        fetchAllUsers()
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    val localUsers = try {
+        db?.userDao()?.getAllUsers() ?: emptyList()
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    val allUsers = remoteUsers + localUsers
+    val maxN = allUsers.mapNotNull { user ->
+        if (user.userId.startsWith("USE-")) {
+            user.userId.substringAfter("USE-").toIntOrNull()
+        } else {
+            null
+        }
+    }.maxOrNull() ?: 0
+
+    return "USE-${maxN + 1}"
+}
+
+suspend fun fetchRemoteUserById(userId: String): User? {
+    return try {
+        SupabaseInit.supabase.from("users").select {
+            filter {
+                eq("user_id", userId)
+            }
+        }.decodeSingleOrNull<User>()
+    } catch (_: Exception) {
+        null
+    }
+}
+
+suspend fun fetchRemoteUserByEmail(email: String): User? {
+    return try {
+        SupabaseInit.supabase.from("users").select {
+            filter {
+                eq("user_email", email)
+            }
+        }.decodeSingleOrNull<User>()
+    } catch (_: Exception) {
+        null
+    }
 }
 
 suspend fun signIn(email: String, password: String) {

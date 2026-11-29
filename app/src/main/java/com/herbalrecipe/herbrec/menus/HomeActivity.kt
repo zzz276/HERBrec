@@ -45,19 +45,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.herbalrecipe.herbrec.CommentActivity
 import com.herbalrecipe.herbrec.CreateRecipeActivity
 import com.herbalrecipe.herbrec.R
 import com.herbalrecipe.herbrec.ViewRecipeActivity
+import com.herbalrecipe.herbrec.clients.SupabaseInit
 import com.herbalrecipe.herbrec.clients.syncToRoom
+import com.herbalrecipe.herbrec.credentials.LoginActivity
 import com.herbalrecipe.herbrec.models.AppDatabase
 import com.herbalrecipe.herbrec.models.Recipe
 import com.herbalrecipe.herbrec.ui.components.AppBar
 import com.herbalrecipe.herbrec.ui.components.BottomNavigationBar
 import com.herbalrecipe.herbrec.ui.components.NavScreen
 import com.herbalrecipe.herbrec.ui.components.RecipeCard
+import com.herbalrecipe.herbrec.ui.components.SplashScreen
+import io.github.jan.supabase.auth.auth
 import com.herbalrecipe.herbrec.ui.theme.Black
 import com.herbalrecipe.herbrec.ui.theme.BlackCharcoal
 import com.herbalrecipe.herbrec.ui.theme.GreenSupport
@@ -69,12 +72,14 @@ import kotlinx.coroutines.withContext
 
 class HomeActivity : ComponentActivity() {
     private val loadedRecipes = mutableStateListOf<Recipe>()
+    private var isSyncingState = mutableStateOf(true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val splashscreen = installSplashScreen()
-        var keepSplashScreen = true
+        // Commenting installSplashScreen() to use custom Compose SplashScreen2 component
+        // val splashscreen = installSplashScreen()
+        // var keepSplashScreen = true
+        // splashscreen.setKeepOnScreenCondition { keepSplashScreen }
 
-        splashscreen.setKeepOnScreenCondition { keepSplashScreen }
         lifecycleScope.launch(Dispatchers.IO) {
             val db = AppDatabase.getInstance(applicationContext)
             try {
@@ -83,7 +88,7 @@ class HomeActivity : ComponentActivity() {
                 e.printStackTrace()
             } finally {
                 withContext(Dispatchers.Main) {
-                    keepSplashScreen = false
+                    isSyncingState.value = false
                 }
             }
         }
@@ -92,7 +97,10 @@ class HomeActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             HERBrecTheme {
-                HomeScreen(loadedRecipes)
+                HomeScreen(
+                    initialRecipes = loadedRecipes,
+                    isSyncing = isSyncingState.value
+                )
             }
         }
     }
@@ -125,7 +133,15 @@ class HomeActivity : ComponentActivity() {
 }
 
 @Composable
-fun HomeScreen(initialRecipes: List<Recipe> = emptyList()) {
+fun HomeScreen(
+    initialRecipes: List<Recipe> = emptyList(),
+    isSyncing: Boolean = false
+) {
+    if (isSyncing) {
+        SplashScreen()
+        return
+    }
+
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     val recipes = remember { mutableStateListOf<Recipe>() }
@@ -215,7 +231,6 @@ fun HomeScreen(initialRecipes: List<Recipe> = emptyList()) {
                             val authorName = userNamesMap[recipe.userId] ?: recipe.userId
                             RecipeCard(
                                 recipeTitle = recipe.recipeTitle,
-                                userName = authorName,
                                 onDetailClick = {
                                     val intent = Intent(context, ViewRecipeActivity::class.java).apply {
                                         putExtra("EXTRA_RECIPE_ID", recipe.recipeId)
@@ -230,6 +245,8 @@ fun HomeScreen(initialRecipes: List<Recipe> = emptyList()) {
 
                                     context.startActivity(intent)
                                 },
+                                userName = authorName,
+                                onFavoriteToggle = { },
                                 onCommentClick = {
                                     val intent = Intent(context, CommentActivity::class.java).apply {
                                         putExtra("EXTRA_RECIPE_ID", recipe.recipeId)
@@ -262,7 +279,13 @@ fun HomeScreen(initialRecipes: List<Recipe> = emptyList()) {
                         shape = RoundedCornerShape(18.dp)
                     )
                     .clickable {
-                        val intent = Intent(context, CreateRecipeActivity::class.java)
+                        val session = try {
+                            SupabaseInit.supabase.auth.currentSessionOrNull()
+                        } catch (_: Exception) {
+                            null
+                        }
+                        val targetClass = if (session == null) LoginActivity::class.java else CreateRecipeActivity::class.java
+                        val intent = Intent(context, targetClass)
                         context.startActivity(intent)
                     },
                 contentAlignment = Alignment.Center

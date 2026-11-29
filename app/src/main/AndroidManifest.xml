@@ -16,7 +16,7 @@
         <activity
             android:name=".menus.HomeActivity"
             android:exported="true"
-            android:theme="@style/Theme.App.Starting"
+            android:theme="@style/Theme.HERBrec"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

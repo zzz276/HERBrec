@@ -3,6 +3,7 @@ package com.herbalrecipe.herbrec
 import android.app.Activity
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -29,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,8 +45,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.herbalrecipe.herbrec.clients.SupabaseInit
+import com.herbalrecipe.herbrec.clients.insertRemoteRecipe
+import com.herbalrecipe.herbrec.models.AppDatabase
+import com.herbalrecipe.herbrec.models.Recipe
 import com.herbalrecipe.herbrec.ui.components.CredentialTextField
 import com.herbalrecipe.herbrec.ui.theme.HERBrecTheme
+import io.github.jan.supabase.auth.auth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
 
 class CreateRecipeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,9 +77,11 @@ class CreateRecipeActivity : ComponentActivity() {
 @Composable
 fun CreateRecipeScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var recipeTitle by remember { mutableStateOf("") }
     var recipeDesc by remember { mutableStateOf("") }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
+    var isSaving by remember { mutableStateOf(false) }
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -136,8 +152,54 @@ fun CreateRecipeScreen(modifier: Modifier = Modifier) {
 
             // Simpan Button
             Button(
+                enabled = !isSaving,
                 onClick = {
-                    (context as? Activity)?.finish()
+                    if (recipeTitle.isBlank()) {
+                        Toast.makeText(context, "Judul resep tidak boleh kosong", Toast.LENGTH_SHORT).show()
+                        return@Button
+                    }
+                    isSaving = true
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            val activeUserId = try {
+                                SupabaseInit.supabase.auth.currentUserOrNull()?.id ?: "Pengguna"
+                            } catch (_: Exception) {
+                                "Pengguna"
+                            }
+                            val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(Date())
+                            val newRecipe = Recipe(
+                                recipeId = UUID.randomUUID().toString(),
+                                createdAt = timestamp,
+                                userId = activeUserId,
+                                recipeTitle = recipeTitle.trim(),
+                                recipeIngredients = recipeDesc.trim().ifBlank { "Bahan resep herbal" },
+                                recipeSteps = "Langkah pembuatan resep herbal",
+                                recipeServes = "Porsi secukupnya"
+                            )
+
+                            // Save to Room DB
+                            val db = AppDatabase.getInstance(context.applicationContext)
+                            db.recipeDao().insertRecipe(newRecipe)
+
+                            // Push to Supabase remote
+                            try {
+                                insertRemoteRecipe(newRecipe)
+                            } catch (remoteErr: Exception) {
+                                remoteErr.printStackTrace()
+                            }
+
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(context, "Resep berhasil disimpan!", Toast.LENGTH_SHORT).show()
+                                (context as? Activity)?.finish()
+                            }
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                            withContext(Dispatchers.Main) {
+                                isSaving = false
+                                Toast.makeText(context, "Gagal menyimpan resep", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -149,7 +211,7 @@ fun CreateRecipeScreen(modifier: Modifier = Modifier) {
                 )
             ) {
                 Text(
-                    text = "Simpan",
+                    text = if (isSaving) "Menyimpan..." else "Simpan",
                     style = TextStyle(
                         color = Color.White,
                         fontSize = 22.sp,

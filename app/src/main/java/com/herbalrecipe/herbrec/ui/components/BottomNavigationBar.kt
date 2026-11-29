@@ -11,11 +11,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import com.herbalrecipe.herbrec.R
+import com.herbalrecipe.herbrec.clients.SupabaseInit
+import com.herbalrecipe.herbrec.credentials.LoginActivity
 import com.herbalrecipe.herbrec.menus.FavoriteActivity
 import com.herbalrecipe.herbrec.menus.HomeActivity
-import com.herbalrecipe.herbrec.R
 import com.herbalrecipe.herbrec.menus.SearchActivity
 import com.herbalrecipe.herbrec.menus.UserActivity
+import io.github.jan.supabase.auth.auth
 
 enum class NavScreen(
     val title: String,
@@ -44,7 +47,18 @@ fun BottomNavigationBar(
                 selected = isSelected,
                 onClick = {
                     if (!isSelected) {
-                        val intent = Intent(context, screen.activityClass).apply {
+                        val targetClass = if (screen == NavScreen.FAVORITE || screen == NavScreen.USER) {
+                            val session = try {
+                                SupabaseInit.supabase.auth.currentSessionOrNull()
+                            } catch (_: Exception) {
+                                null
+                            }
+                            if (session == null) LoginActivity::class.java else screen.activityClass
+                        } else {
+                            screen.activityClass
+                        }
+
+                        val intent = Intent(context, targetClass).apply {
                             addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
                         }
                         context.startActivity(intent)

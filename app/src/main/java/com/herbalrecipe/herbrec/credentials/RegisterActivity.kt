@@ -3,6 +3,7 @@ package com.herbalrecipe.herbrec.credentials
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,14 +44,27 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.herbalrecipe.herbrec.R
+import com.herbalrecipe.herbrec.clients.SupabaseInit
+import com.herbalrecipe.herbrec.clients.generateNextUserId
 import com.herbalrecipe.herbrec.clients.signUp
+import com.herbalrecipe.herbrec.clients.updateUserProfile
 import com.herbalrecipe.herbrec.menus.HomeActivity
+import com.herbalrecipe.herbrec.models.AppDatabase
+import com.herbalrecipe.herbrec.models.User
 import com.herbalrecipe.herbrec.ui.components.CredentialButton
 import com.herbalrecipe.herbrec.ui.components.CredentialTextField
 import com.herbalrecipe.herbrec.ui.theme.GreenSupport
 import com.herbalrecipe.herbrec.ui.theme.GreenText
 import com.herbalrecipe.herbrec.ui.theme.HERBrecTheme
 import com.herbalrecipe.herbrec.ui.theme.White
+import io.github.jan.supabase.auth.auth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
 
 class RegisterActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,9 +83,11 @@ class RegisterActivity : ComponentActivity() {
 @Composable
 fun RegisterScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
+    var isRegistering by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -164,13 +181,63 @@ fun RegisterScreen(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.height(18.dp))
 
             CredentialButton(
-                text = "Daftar",
+                text = if (isRegistering) "Mendaftar..." else "Daftar",
                 onClick = {
-                    // Register action
-//                    signUp(email, password)
+                    val cleanEmail = email.trim()
+                    if (cleanEmail.isBlank()) {
+                        Toast.makeText(context, "Email tidak boleh kosong", Toast.LENGTH_SHORT).show()
+                        return@CredentialButton
+                    }
+                    if (password.isBlank()) {
+                        Toast.makeText(context, "Kata sandi tidak boleh kosong", Toast.LENGTH_SHORT).show()
+                        return@CredentialButton
+                    }
+                    if (password != confirmPassword) {
+                        Toast.makeText(context, "Konfirmasi kata sandi tidak cocok", Toast.LENGTH_SHORT).show()
+                        return@CredentialButton
+                    }
 
-                    val intent = Intent(context, HomeActivity::class.java)
-                    context.startActivity(intent)
+                    isRegistering = true
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            signUp(cleanEmail, password)
+                            val db = AppDatabase.getInstance(context.applicationContext)
+                            val activeUserId = generateNextUserId(db)
+
+                            val defaultUserName = cleanEmail.substringBefore("@")
+                            val newUser = User(
+                                userId = activeUserId,
+                                userName = defaultUserName,
+                                userEmail = cleanEmail,
+                                userPassword = password
+                            )
+
+                            // Save user to remote Supabase 'users' table
+                            try {
+                                updateUserProfile(newUser)
+                            } catch (remoteErr: Exception) {
+                                remoteErr.printStackTrace()
+                            }
+
+                            // Save user to local Room DB
+                            db.userDao().insertUser(newUser)
+
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(context, "Pendaftaran berhasil!", Toast.LENGTH_SHORT).show()
+                                val intent = Intent(context, HomeActivity::class.java).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                context.startActivity(intent)
+                                (context as? Activity)?.finish()
+                            }
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                            withContext(Dispatchers.Main) {
+                                isRegistering = false
+                                Toast.makeText(context, "Pendaftaran gagal: ${e.localizedMessage ?: "Terjadi kesalahan"}", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
                 }
             )
         }
