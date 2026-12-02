@@ -1,4 +1,4 @@
-package com.herbalrecipe.herbrec.menus
+package com.herbalrecipe.herbrec.menus.main
 
 import android.content.Intent
 import android.os.Bundle
@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,13 +47,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
-import com.herbalrecipe.herbrec.CommentActivity
-import com.herbalrecipe.herbrec.CreateRecipeActivity
+import com.herbalrecipe.herbrec.menus.CommentActivity
+import com.herbalrecipe.herbrec.menus.CreateRecipeActivity
 import com.herbalrecipe.herbrec.R
-import com.herbalrecipe.herbrec.ViewRecipeActivity
+import com.herbalrecipe.herbrec.menus.ViewRecipeActivity
 import com.herbalrecipe.herbrec.clients.SupabaseInit
 import com.herbalrecipe.herbrec.clients.syncToRoom
 import com.herbalrecipe.herbrec.credentials.LoginActivity
+import com.herbalrecipe.herbrec.helpers.formatDateString
 import com.herbalrecipe.herbrec.models.AppDatabase
 import com.herbalrecipe.herbrec.models.Recipe
 import com.herbalrecipe.herbrec.ui.components.AppBar
@@ -145,7 +147,7 @@ fun HomeScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     val recipes = remember { mutableStateListOf<Recipe>() }
-    val userNamesMap = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
+    val userNamesMap = remember { mutableStateMapOf<String, String>() }
     var isLoading by remember { mutableStateOf(initialRecipes.isEmpty()) }
 
     LaunchedEffect(initialRecipes.size) {
@@ -237,7 +239,9 @@ fun HomeScreen(
                                         putExtra("EXTRA_RECIPE_TITLE", recipe.recipeTitle)
                                         putExtra("EXTRA_USER_ID", recipe.userId)
                                         putExtra("EXTRA_USERNAME", authorName)
-                                        putExtra("EXTRA_CREATED_AT", com.herbalrecipe.herbrec.ui.components.formatDateString(recipe.createdAt))
+                                        putExtra("EXTRA_CREATED_AT",
+                                            formatDateString(recipe.createdAt)
+                                        )
                                         putExtra("EXTRA_RECIPE_INGREDIENTS", recipe.recipeIngredients)
                                         putExtra("EXTRA_RECIPE_STEPS", recipe.recipeSteps)
                                         putExtra("EXTRA_RECIPE_SERVES", recipe.recipeServes)

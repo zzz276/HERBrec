@@ -1,4 +1,4 @@
-package com.herbalrecipe.herbrec
+package com.herbalrecipe.herbrec.menus
 
 import android.content.Intent
 import android.os.Bundle
@@ -49,7 +49,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.herbalrecipe.herbrec.R
 import com.herbalrecipe.herbrec.clients.fetchCommentsForRecipe
+import com.herbalrecipe.herbrec.helpers.formatDateString
 import com.herbalrecipe.herbrec.models.AppDatabase
 import com.herbalrecipe.herbrec.ui.components.AppBar
 import com.herbalrecipe.herbrec.ui.theme.Black
@@ -67,7 +69,7 @@ class ViewRecipeActivity : ComponentActivity() {
         val userId = intent.getStringExtra("EXTRA_USER_ID") ?: ""
         val username: String = intent.getStringExtra("EXTRA_USERNAME") ?: if (userId.isNotEmpty()) userId else "Username 3"
         val rawDate = intent.getStringExtra("EXTRA_CREATED_AT")
-        val createdDate = com.herbalrecipe.herbrec.ui.components.formatDateString(rawDate)
+        val createdDate = formatDateString(rawDate)
         val recipeIngredients = intent.getStringExtra("EXTRA_RECIPE_INGREDIENTS") ?: "10 gram herba sambiloto kering, 21 lembar atau sejumput daun mimba, dan 1 jengkal batang brotowali yang dipotong-potong."
         val recipeSteps = intent.getStringExtra("EXTRA_RECIPE_STEPS") ?: "Semua bahan direbus dengan air sebanyak 5 gelas hingga menjadi 3 gelas dengan menggunakan api kecil."
         val recipeServes = intent.getStringExtra("EXTRA_RECIPE_SERVES") ?: "Diminum 3 kali 1 gelas setiap hari, 1 jam sebelum makan."

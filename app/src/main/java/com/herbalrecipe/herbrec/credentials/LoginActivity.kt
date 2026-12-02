@@ -49,7 +49,7 @@ import com.herbalrecipe.herbrec.clients.fetchRemoteUserByEmail
 import com.herbalrecipe.herbrec.clients.fetchRemoteUserById
 import com.herbalrecipe.herbrec.clients.signIn
 import com.herbalrecipe.herbrec.clients.updateUserProfile
-import com.herbalrecipe.herbrec.menus.HomeActivity
+import com.herbalrecipe.herbrec.menus.main.HomeActivity
 import com.herbalrecipe.herbrec.models.AppDatabase
 import com.herbalrecipe.herbrec.models.User
 import com.herbalrecipe.herbrec.ui.components.CredentialButton

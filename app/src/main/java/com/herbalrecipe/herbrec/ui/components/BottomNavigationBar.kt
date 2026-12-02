@@ -14,10 +14,10 @@ import androidx.compose.ui.res.painterResource
 import com.herbalrecipe.herbrec.R
 import com.herbalrecipe.herbrec.clients.SupabaseInit
 import com.herbalrecipe.herbrec.credentials.LoginActivity
-import com.herbalrecipe.herbrec.menus.FavoriteActivity
-import com.herbalrecipe.herbrec.menus.HomeActivity
-import com.herbalrecipe.herbrec.menus.SearchActivity
-import com.herbalrecipe.herbrec.menus.UserActivity
+import com.herbalrecipe.herbrec.menus.main.FavoriteActivity
+import com.herbalrecipe.herbrec.menus.main.HomeActivity
+import com.herbalrecipe.herbrec.menus.main.SearchActivity
+import com.herbalrecipe.herbrec.menus.main.UserActivity
 import io.github.jan.supabase.auth.auth
 
 enum class NavScreen(

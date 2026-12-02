@@ -1,4 +1,4 @@
-package com.herbalrecipe.herbrec
+package com.herbalrecipe.herbrec.menus
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -44,7 +44,7 @@ import com.herbalrecipe.herbrec.models.AppDatabase
 import com.herbalrecipe.herbrec.models.Comment
 import com.herbalrecipe.herbrec.ui.components.AppBar
 import com.herbalrecipe.herbrec.ui.components.CommentBar
-import com.herbalrecipe.herbrec.ui.components.formatDateTimeString
+import com.herbalrecipe.herbrec.helpers.formatDateTimeString
 import com.herbalrecipe.herbrec.ui.theme.DarkMaroon
 import com.herbalrecipe.herbrec.ui.theme.HERBrecTheme
 import com.herbalrecipe.herbrec.ui.theme.RedAccent

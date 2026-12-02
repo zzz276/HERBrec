@@ -1,4 +1,4 @@
-package com.herbalrecipe.herbrec
+package com.herbalrecipe.herbrec.menus
 
 import android.app.Activity
 import android.net.Uri

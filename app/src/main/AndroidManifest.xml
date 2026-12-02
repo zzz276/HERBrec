@@ -14,7 +14,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.HERBrec">
         <activity
-            android:name=".menus.HomeActivity"
+            android:name=".menus.main.HomeActivity"
             android:exported="true"
             android:theme="@style/Theme.HERBrec"
             android:windowSoftInputMode="adjustResize">
@@ -25,27 +25,27 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".menus.SearchActivity"
+            android:name=".menus.main.SearchActivity"
             android:exported="false"
             android:label="@string/title_activity_search"
             android:theme="@style/Theme.HERBrec"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".menus.FavoriteActivity"
+            android:name=".menus.main.FavoriteActivity"
             android:exported="false"
             android:label="@string/title_activity_favorite"
             android:theme="@style/Theme.HERBrec"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".menus.UserActivity"
+            android:name=".menus.main.UserActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".ViewRecipeActivity"
+            android:name=".menus.ViewRecipeActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".CommentActivity"
+            android:name=".menus.CommentActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
@@ -61,7 +61,7 @@
             android:theme="@style/Theme.HERBrec"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".CreateRecipeActivity"
+            android:name=".menus.CreateRecipeActivity"
             android:exported="false"
             android:label="@string/title_activity_create_recipe"
             android:theme="@style/Theme.HERBrec"

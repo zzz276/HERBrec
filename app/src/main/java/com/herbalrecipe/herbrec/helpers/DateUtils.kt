@@ -1,4 +1,4 @@
-package com.herbalrecipe.herbrec.ui.components
+package com.herbalrecipe.herbrec.helpers
 
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -34,7 +34,8 @@ fun formatDateTimeString(rawDate: String?): String {
         }
         val date: Date? = inputFormat.parse(rawDate)
         if (date != null) {
-            val outputFormat = SimpleDateFormat("dd MMMM yyyy, HH:mm", Locale.forLanguageTag("id-ID"))
+            val outputFormat =
+                SimpleDateFormat("dd MMMM yyyy, HH:mm", Locale.forLanguageTag("id-ID"))
             outputFormat.format(date)
         } else {
             rawDate
