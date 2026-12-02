@@ -44,7 +44,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.herbalrecipe.herbrec.R
-import com.herbalrecipe.herbrec.clients.SupabaseInit
 import com.herbalrecipe.herbrec.clients.generateNextUserId
 import com.herbalrecipe.herbrec.clients.signUp
 import com.herbalrecipe.herbrec.clients.updateUserProfile
@@ -57,14 +56,9 @@ import com.herbalrecipe.herbrec.ui.theme.GreenSupport
 import com.herbalrecipe.herbrec.ui.theme.GreenText
 import com.herbalrecipe.herbrec.ui.theme.HERBrecTheme
 import com.herbalrecipe.herbrec.ui.theme.White
-import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.UUID
 
 class RegisterActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

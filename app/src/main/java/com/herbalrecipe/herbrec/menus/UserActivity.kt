@@ -124,150 +124,174 @@ fun UserScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(White)
-                .padding(horizontal = 24.dp),
+                .background(White),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             AppBar("HERBrec")
             Spacer(modifier = Modifier.height(32.dp))
 
-            Text(
-                text = "Profil Pengguna",
-                style = TextStyle(
-                    color = DarkMaroon,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Serif
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .background(White)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Profil Pengguna",
+                    style = TextStyle(
+                        color = DarkMaroon,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Serif
+                    )
                 )
-            )
 
-            Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
-            // Email Display (Read-Only)
-            CredentialTextField(
-                value = userEmail,
-                onValueChange = {},
-                placeholderText = "Email"
-            )
+                // Email Display (Read-Only)
+                CredentialTextField(
+                    value = userEmail,
+                    onValueChange = {},
+                    placeholderText = "Email"
+                )
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-            // Username Editable Input
-            CredentialTextField(
-                value = userName,
-                onValueChange = { userName = it },
-                placeholderText = "Nama Pengguna"
-            )
+                // Username Editable Input
+                CredentialTextField(
+                    value = userName,
+                    onValueChange = { userName = it },
+                    placeholderText = "Nama Pengguna"
+                )
 
-            Spacer(modifier = Modifier.height(36.dp))
+                Spacer(modifier = Modifier.height(36.dp))
 
-            // Simpan Profile Button
-            Button(
-                enabled = !isSaving,
-                onClick = {
-                    if (userName.isBlank()) {
-                        Toast.makeText(context, "Nama pengguna tidak boleh kosong", Toast.LENGTH_SHORT).show()
-                        return@Button
-                    }
-                    isSaving = true
-                    scope.launch(Dispatchers.IO) {
-                        try {
-                            val activeUser = SupabaseInit.supabase.auth.currentUserOrNull()
-                            if (activeUser != null) {
-                                val updatedUser = User(
-                                    userId = activeUser.id,
-                                    userEmail = activeUser.email ?: userEmail,
-                                    userName = userName.trim()
-                                )
+                // Simpan Profile Button
+                Button(
+                    enabled = !isSaving,
+                    onClick = {
+                        if (userName.isBlank()) {
+                            Toast.makeText(
+                                context,
+                                "Nama pengguna tidak boleh kosong",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            return@Button
+                        }
+                        isSaving = true
+                        scope.launch(Dispatchers.IO) {
+                            try {
+                                val activeUser = SupabaseInit.supabase.auth.currentUserOrNull()
+                                if (activeUser != null) {
+                                    val updatedUser = User(
+                                        userId = activeUser.id,
+                                        userEmail = activeUser.email ?: userEmail,
+                                        userName = userName.trim()
+                                    )
 
-                                // Update Room DB
-                                val db = AppDatabase.getInstance(context.applicationContext)
-                                db.userDao().insertUser(updatedUser)
+                                    // Update Room DB
+                                    val db = AppDatabase.getInstance(context.applicationContext)
+                                    db.userDao().insertUser(updatedUser)
 
-                                // Update Supabase remote
-                                try {
-                                    updateUserProfile(updatedUser)
-                                } catch (remoteErr: Exception) {
-                                    remoteErr.printStackTrace()
+                                    // Update Supabase remote
+                                    try {
+                                        updateUserProfile(updatedUser)
+                                    } catch (remoteErr: Exception) {
+                                        remoteErr.printStackTrace()
+                                    }
+
+                                    withContext(Dispatchers.Main) {
+                                        Toast.makeText(
+                                            context,
+                                            "Profil berhasil diperbarui!",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
                                 }
-
+                            } catch (e: Exception) {
+                                e.printStackTrace()
                                 withContext(Dispatchers.Main) {
-                                    Toast.makeText(context, "Profil berhasil diperbarui!", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(
+                                        context,
+                                        "Gagal memperbarui profil",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            } finally {
+                                withContext(Dispatchers.Main) {
+                                    isSaving = false
                                 }
                             }
-                        } catch (e: Exception) {
-                            e.printStackTrace()
-                            withContext(Dispatchers.Main) {
-                                Toast.makeText(context, "Gagal memperbarui profil", Toast.LENGTH_SHORT).show()
-                            }
-                        } finally {
-                            withContext(Dispatchers.Main) {
-                                isSaving = false
-                            }
                         }
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(26.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF59AC77),
-                    contentColor = Color.White
-                )
-            ) {
-                Text(
-                    text = if (isSaving) "Menyimpan..." else "Simpan Profil",
-                    style = TextStyle(
-                        color = Color.White,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontStyle = FontStyle.Italic,
-                        fontFamily = FontFamily.Serif
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(26.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF59AC77),
+                        contentColor = Color.White
                     )
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Log Out Button
-            Button(
-                onClick = {
-                    scope.launch(Dispatchers.IO) {
-                        try {
-                            SupabaseInit.supabase.auth.signOut()
-                        } catch (e: Exception) {
-                            e.printStackTrace()
-                        }
-                        withContext(Dispatchers.Main) {
-                            Toast.makeText(context, "Berhasil keluar dari akun", Toast.LENGTH_SHORT).show()
-                            val intent = Intent(context, LoginActivity::class.java).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                            }
-                            context.startActivity(intent)
-                            (context as? Activity)?.finish()
-                        }
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(26.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFFB5F5F),
-                    contentColor = Color.White
-                )
-            ) {
-                Text(
-                    text = "Log Out",
-                    style = TextStyle(
-                        color = Color.White,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontStyle = FontStyle.Italic,
-                        fontFamily = FontFamily.Serif
+                ) {
+                    Text(
+                        text = if (isSaving) "Menyimpan..." else "Simpan Profil",
+                        style = TextStyle(
+                            color = Color.White,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontStyle = FontStyle.Italic,
+                            fontFamily = FontFamily.Serif
+                        )
                     )
-                )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Log Out Button
+                Button(
+                    onClick = {
+                        scope.launch(Dispatchers.IO) {
+                            try {
+                                SupabaseInit.supabase.auth.signOut()
+                            } catch (e: Exception) {
+                                e.printStackTrace()
+                            }
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(
+                                    context,
+                                    "Berhasil keluar dari akun",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                val intent = Intent(context, LoginActivity::class.java).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                                }
+                                context.startActivity(intent)
+                                (context as? Activity)?.finish()
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(26.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFFB5F5F),
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text(
+                        text = "Log Out",
+                        style = TextStyle(
+                            color = Color.White,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontStyle = FontStyle.Italic,
+                            fontFamily = FontFamily.Serif
+                        )
+                    )
+                }
             }
         }
     }
