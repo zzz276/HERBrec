@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Scaffold
@@ -46,6 +48,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.herbalrecipe.herbrec.clients.SupabaseInit
+import com.herbalrecipe.herbrec.clients.getActiveUserId
+import com.herbalrecipe.herbrec.clients.generateNextRecipeId
 import com.herbalrecipe.herbrec.clients.insertRemoteRecipe
 import com.herbalrecipe.herbrec.models.AppDatabase
 import com.herbalrecipe.herbrec.models.Recipe
@@ -78,8 +82,12 @@ class CreateRecipeActivity : ComponentActivity() {
 fun CreateRecipeScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
+
     var recipeTitle by remember { mutableStateOf("") }
-    var recipeDesc by remember { mutableStateOf("") }
+    var recipeIngredients by remember { mutableStateOf("") }
+    var recipeSteps by remember { mutableStateOf("") }
+    var recipeServes by remember { mutableStateOf("") }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
     var isSaving by remember { mutableStateOf(false) }
 
@@ -93,13 +101,15 @@ fun CreateRecipeScreen(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
             .background(Color.White)
-            .padding(horizontal = 28.dp, vertical = 32.dp)
+            .padding(horizontal = 28.dp, vertical = 24.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Judul Resep Field
             CredentialTextField(
@@ -108,16 +118,34 @@ fun CreateRecipeScreen(modifier: Modifier = Modifier) {
                 placeholderText = "Judul Resep"
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Deskripsi Resep Field
+            // Bahan-bahan Field
             CredentialTextField(
-                value = recipeDesc,
-                onValueChange = { recipeDesc = it },
-                placeholderText = "Deskripsi Resep"
+                value = recipeIngredients,
+                onValueChange = { recipeIngredients = it },
+                placeholderText = "Bahan-bahan"
             )
 
-            Spacer(modifier = Modifier.height(56.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Langkah Pembuatan Field
+            CredentialTextField(
+                value = recipeSteps,
+                onValueChange = { recipeSteps = it },
+                placeholderText = "Langkah Pembuatan"
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Porsi Field
+            CredentialTextField(
+                value = recipeServes,
+                onValueChange = { recipeServes = it },
+                placeholderText = "Porsi"
+            )
+
+            Spacer(modifier = Modifier.height(32.dp))
 
             // Plus / Add Image Square Button
             Box(
@@ -148,7 +176,7 @@ fun CreateRecipeScreen(modifier: Modifier = Modifier) {
                 )
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(32.dp))
 
             // Simpan Button
             Button(
@@ -158,27 +186,36 @@ fun CreateRecipeScreen(modifier: Modifier = Modifier) {
                         Toast.makeText(context, "Judul resep tidak boleh kosong", Toast.LENGTH_SHORT).show()
                         return@Button
                     }
+                    if (recipeIngredients.isBlank()) {
+                        Toast.makeText(context, "Bahan-bahan tidak boleh kosong", Toast.LENGTH_SHORT).show()
+                        return@Button
+                    }
+                    if (recipeSteps.isBlank()) {
+                        Toast.makeText(context, "Langkah pembuatan tidak boleh kosong", Toast.LENGTH_SHORT).show()
+                        return@Button
+                    }
+                    if (recipeServes.isBlank()) {
+                        Toast.makeText(context, "Porsi tidak boleh kosong", Toast.LENGTH_SHORT).show()
+                        return@Button
+                    }
+
                     isSaving = true
                     scope.launch(Dispatchers.IO) {
                         try {
-                            val activeUserId = try {
-                                SupabaseInit.supabase.auth.currentUserOrNull()?.id ?: "Pengguna"
-                            } catch (_: Exception) {
-                                "Pengguna"
-                            }
-                            val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(Date())
+                            val db = AppDatabase.getInstance(context.applicationContext)
+                            val activeUserId = getActiveUserId(db)
+                            val nextRecipeId = generateNextRecipeId(db)
+
                             val newRecipe = Recipe(
-                                recipeId = UUID.randomUUID().toString(),
-                                createdAt = timestamp,
+                                recipeId = nextRecipeId,
                                 userId = activeUserId,
                                 recipeTitle = recipeTitle.trim(),
-                                recipeIngredients = recipeDesc.trim().ifBlank { "Bahan resep herbal" },
-                                recipeSteps = "Langkah pembuatan resep herbal",
-                                recipeServes = "Porsi secukupnya"
+                                recipeIngredients = recipeIngredients.trim(),
+                                recipeSteps = recipeSteps.trim(),
+                                recipeServes = recipeServes.trim()
                             )
 
                             // Save to Room DB
-                            val db = AppDatabase.getInstance(context.applicationContext)
                             db.recipeDao().insertRecipe(newRecipe)
 
                             // Push to Supabase remote

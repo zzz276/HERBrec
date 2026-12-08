@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.herbalrecipe.herbrec.menus.CommentActivity
 import com.herbalrecipe.herbrec.menus.ViewRecipeActivity
 import com.herbalrecipe.herbrec.clients.SupabaseInit
+import com.herbalrecipe.herbrec.clients.getActiveUserId
 import com.herbalrecipe.herbrec.credentials.LoginActivity
 import com.herbalrecipe.herbrec.models.AppDatabase
 import com.herbalrecipe.herbrec.models.Recipe
@@ -92,7 +93,7 @@ fun FavoriteScreen() {
     LaunchedEffect(Unit) {
         val db = AppDatabase.getInstance(context.applicationContext)
         try {
-            val activeUserId = SupabaseInit.supabase.auth.currentUserOrNull()?.id ?: ""
+            val activeUserId = getActiveUserId(db)
             if (activeUserId.isNotBlank()) {
                 val favRecords = db.favoriteDao().getFavoritesForUser(activeUserId)
                 val favRecipeIds = favRecords.map { it.recipeId }.toSet()

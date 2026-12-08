@@ -38,6 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.herbalrecipe.herbrec.clients.SupabaseInit
+import com.herbalrecipe.herbrec.clients.getActiveUserId
 import com.herbalrecipe.herbrec.clients.updateUserProfile
 import com.herbalrecipe.herbrec.credentials.LoginActivity
 import com.herbalrecipe.herbrec.models.AppDatabase
@@ -107,7 +108,7 @@ fun UserScreen() {
         if (activeUser != null) {
             userEmail = activeUser.email ?: ""
             val db = AppDatabase.getInstance(context.applicationContext)
-            val dbUser = db.userDao().getUserById(activeUser.id)
+            val dbUser = if (userEmail.isNotBlank()) db.userDao().getUserByEmail(userEmail) else db.userDao().getUserById(activeUser.id)
             if (dbUser != null && dbUser.userName.isNotBlank()) {
                 userName = dbUser.userName
             }
@@ -185,14 +186,15 @@ fun UserScreen() {
                             try {
                                 val activeUser = SupabaseInit.supabase.auth.currentUserOrNull()
                                 if (activeUser != null) {
+                                    val db = AppDatabase.getInstance(context.applicationContext)
+                                    val activeUserId = getActiveUserId(db)
                                     val updatedUser = User(
-                                        userId = activeUser.id,
+                                        userId = activeUserId,
                                         userEmail = activeUser.email ?: userEmail,
                                         userName = userName.trim()
                                     )
 
                                     // Update Room DB
-                                    val db = AppDatabase.getInstance(context.applicationContext)
                                     db.userDao().insertUser(updatedUser)
 
                                     // Update Supabase remote
@@ -264,7 +266,7 @@ fun UserScreen() {
                                     "Berhasil keluar dari akun",
                                     Toast.LENGTH_SHORT
                                 ).show()
-                                val intent = Intent(context, LoginActivity::class.java).apply {
+                                val intent = Intent(context, HomeActivity::class.java).apply {
                                     addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                                 }
                                 context.startActivity(intent)

@@ -1,6 +1,7 @@
 package com.herbalrecipe.herbrec.menus
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -39,6 +40,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.herbalrecipe.herbrec.clients.SupabaseInit
+import com.herbalrecipe.herbrec.clients.getActiveUserId
+import com.herbalrecipe.herbrec.clients.generateNextCommentId
 import com.herbalrecipe.herbrec.clients.insertRemoteComment
 import com.herbalrecipe.herbrec.models.AppDatabase
 import com.herbalrecipe.herbrec.models.Comment
@@ -146,22 +149,18 @@ fun CommentScreen(
                 onCommentSubmit = { text ->
                     scope.launch(Dispatchers.IO) {
                         try {
-                            val activeUserId = try {
-                                SupabaseInit.supabase.auth.currentUserOrNull()?.id ?: "Pengguna"
-                            } catch (_: Exception) {
-                                "Pengguna"
-                            }
-                            val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(Date())
+                            val db = AppDatabase.getInstance(context.applicationContext)
+                            val activeUserId = getActiveUserId(db)
+                            val nextCommentId = generateNextCommentId(db)
+
                             val newComment = Comment(
-                                commentId = UUID.randomUUID().toString(),
-                                createdAt = timestamp,
+                                commentId = nextCommentId,
                                 recipeId = recipeId,
                                 userId = activeUserId,
                                 commentDesc = text
                             )
 
                             // Save into Room DB
-                            val db = AppDatabase.getInstance(context.applicationContext)
                             db.commentDao().insertComment(newComment)
 
                             // Try sending to Supabase remote
@@ -179,6 +178,7 @@ fun CommentScreen(
 
                             withContext(Dispatchers.Main) {
                                 comments = updatedComments
+                                Toast.makeText(context, "Komentar berhasil dikirim!", Toast.LENGTH_SHORT).show()
                             }
                         } catch (e: Exception) {
                             e.printStackTrace()

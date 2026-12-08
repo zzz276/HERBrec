@@ -90,6 +90,55 @@ suspend fun updateUserProfile(user: User) {
     SupabaseInit.supabase.from("users").upsert(user)
 }
 
+suspend fun getActiveUserId(db: AppDatabase? = null): String {
+    val authEmail = try {
+        SupabaseInit.supabase.auth.currentUserOrNull()?.email ?: ""
+    } catch (_: Exception) {
+        ""
+    }
+
+    if (authEmail.isNotBlank()) {
+        // Try local Room DB first
+        val localUser = try {
+            db?.userDao()?.getUserByEmail(authEmail)
+        } catch (_: Exception) {
+            null
+        }
+
+        if (localUser != null && localUser.userId.isNotBlank()) {
+            return localUser.userId
+        }
+
+        // Try remote Supabase 'users' table by email
+        val remoteUser = fetchRemoteUserByEmail(authEmail)
+        if (remoteUser != null && remoteUser.userId.isNotBlank()) {
+            try {
+                db?.userDao()?.insertUser(remoteUser)
+            } catch (_: Exception) {}
+            return remoteUser.userId
+        }
+    }
+
+    val authUserId = try {
+        SupabaseInit.supabase.auth.currentUserOrNull()?.id ?: ""
+    } catch (_: Exception) {
+        ""
+    }
+
+    if (authUserId.isNotBlank()) {
+        val localUserById = try {
+            db?.userDao()?.getUserById(authUserId)
+        } catch (_: Exception) {
+            null
+        }
+        if (localUserById != null && localUserById.userId.isNotBlank()) {
+            return localUserById.userId
+        }
+    }
+
+    return "USE-1"
+}
+
 suspend fun generateNextUserId(db: AppDatabase? = null): String {
     val remoteUsers = try {
         fetchAllUsers()
@@ -113,6 +162,81 @@ suspend fun generateNextUserId(db: AppDatabase? = null): String {
     }.maxOrNull() ?: 0
 
     return "USE-${maxN + 1}"
+}
+
+suspend fun generateNextRecipeId(db: AppDatabase? = null): String {
+    val remoteRecipes = try {
+        fetchAllRecipes()
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    val localRecipes = try {
+        db?.recipeDao()?.getAllRecipes() ?: emptyList()
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    val allRecipes = remoteRecipes + localRecipes
+    val maxN = allRecipes.mapNotNull { recipe ->
+        if (recipe.recipeId.startsWith("REC-")) {
+            recipe.recipeId.substringAfter("REC-").toIntOrNull()
+        } else {
+            null
+        }
+    }.maxOrNull() ?: 0
+
+    return "REC-${maxN + 1}"
+}
+
+suspend fun generateNextCommentId(db: AppDatabase? = null): String {
+    val remoteComments = try {
+        fetchAllComments()
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    val localComments = try {
+        db?.commentDao()?.getAllComments() ?: emptyList()
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    val allComments = remoteComments + localComments
+    val maxN = allComments.mapNotNull { comment ->
+        if (comment.commentId.startsWith("COM-")) {
+            comment.commentId.substringAfter("COM-").toIntOrNull()
+        } else {
+            null
+        }
+    }.maxOrNull() ?: 0
+
+    return "COM-${maxN + 1}"
+}
+
+suspend fun generateNextFavoriteId(db: AppDatabase? = null): String {
+    val remoteFavorites = try {
+        fetchAllFavorites()
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    val localFavorites = try {
+        db?.favoriteDao()?.getAllFavorites() ?: emptyList()
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    val allFavorites = remoteFavorites + localFavorites
+    val maxN = allFavorites.mapNotNull { favorite ->
+        if (favorite.favoriteId.startsWith("FAV-")) {
+            favorite.favoriteId.substringAfter("FAV-").toIntOrNull()
+        } else {
+            null
+        }
+    }.maxOrNull() ?: 0
+
+    return "FAV-${maxN + 1}"
 }
 
 suspend fun fetchRemoteUserById(userId: String): User? {

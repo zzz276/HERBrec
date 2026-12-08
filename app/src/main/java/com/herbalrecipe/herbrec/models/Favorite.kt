@@ -40,6 +40,9 @@ interface FavoriteDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFavorites(favorites: List<Favorite>)
 
+    @Query("SELECT * FROM favorites")
+    suspend fun getAllFavorites(): List<Favorite>
+
     @Delete
     suspend fun deleteFavorite(favorite: Favorite)
 

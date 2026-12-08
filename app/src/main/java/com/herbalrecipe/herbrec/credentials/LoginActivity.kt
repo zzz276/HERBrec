@@ -47,6 +47,7 @@ import com.herbalrecipe.herbrec.R
 import com.herbalrecipe.herbrec.clients.SupabaseInit
 import com.herbalrecipe.herbrec.clients.fetchRemoteUserByEmail
 import com.herbalrecipe.herbrec.clients.fetchRemoteUserById
+import com.herbalrecipe.herbrec.clients.generateNextUserId
 import com.herbalrecipe.herbrec.clients.signIn
 import com.herbalrecipe.herbrec.clients.updateUserProfile
 import com.herbalrecipe.herbrec.menus.main.HomeActivity
@@ -65,7 +66,6 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.UUID
 
 class LoginActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -188,8 +188,9 @@ fun LoginScreen(modifier: Modifier = Modifier) {
                                 remoteUser = fetchRemoteUserByEmail(cleanEmail)
                             }
 
+                            val db = AppDatabase.getInstance(context.applicationContext)
                             val userToCache = remoteUser ?: User(
-                                userId = if (activeUserId.isNotBlank()) activeUserId else UUID.randomUUID().toString(),
+                                userId = if (activeUserId.isNotBlank()) activeUserId else generateNextUserId(db),
                                 createdAt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(Date()),
                                 userName = cleanEmail.substringBefore("@"),
                                 userEmail = cleanEmail,
@@ -197,7 +198,6 @@ fun LoginScreen(modifier: Modifier = Modifier) {
                             )
 
                             // Cache in local Room DB
-                            val db = AppDatabase.getInstance(context.applicationContext)
                             db.userDao().insertUser(userToCache)
 
                             // Push fallback user profile to Supabase if it wasn't remotely present
